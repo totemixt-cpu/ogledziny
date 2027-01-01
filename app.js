@@ -1,4 +1,4 @@
-import { kolejnosc, USZKODZENIA, INNE, TOWARZYSTWA, PROG_OSTROSCI, ostrosc, kodAuta, nazwaAuta, nazwaPliku, dzien, czas, zData, zip, podziel } from './rdzen.js';
+import { kolejnosc, USZKODZENIA, INNE, TOWARZYSTWA, PROG_OSTROSCI, ostrosc, kodAuta, nazwaAuta, czytajListe, nazwaPliku, dzien, czas, zData, zip, podziel } from './rdzen.js';
 import * as baza from './baza.js';
 
 const app = document.getElementById('app');
@@ -18,6 +18,14 @@ function blad(e) {
   alert(pelna ? 'Brak miejsca w telefonie. Zdjęcie NIE zostało zapisane.' : 'Nie udało się: ' + (e && e.message || e));
 }
 
+// Lista zleceń z komputera, zostaje w telefonie do wczytania następnej.
+function zlecenia() { try { return czytajListe(localStorage.getItem('lista') || ''); } catch { return null; } }
+
+async function wczytajListe(e) {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try { const t = await f.text(); czytajListe(t); localStorage.setItem('lista', t); await start(); } catch (x) { blad(x); }
+}
+
 // Ekrany
 async function start() {
   koniecAparatu(); auto = null;
@@ -27,11 +35,17 @@ async function start() {
     return `<button class="job" data-id="${a.id}">${z.length ? `<img src="${sort(z)[0].mini}" alt="">` : ''}<b>${esc(nazwaAuta(a))}</b><span>${esc(a.towarzystwo)}, ${esc(a.dzien)}, ${ileZdjec(z.length)}</span>
       <em class="${b ? '' : 'ok'}">${b ? liczba(b, 'brak', 'braki', 'braków') : 'Komplet'}</em>${a.wyslane === z.length && z.length ? '<span>Paczka zapisana</span>' : ''}</button>`;
   }));
+  const zl = zlecenia(), czeka = zl ? zl.auta.filter(x => !l.some(a => a.tablica === x.tablica)) : [];
   app.innerHTML = `<header><h1>Oględziny</h1><p>${liczba(l.length, 'auto', 'auta', 'aut')} w telefonie</p></header><main>
     <button class="big blue" id="nowe">Nowe auto</button><h2>Auta</h2>${wiersze.join('') || '<p class="note">Nie ma jeszcze żadnego auta.</p>'}
+    <h2>Zlecenia z platformy</h2>${czeka.map((x, i) => `<button class="job zlec" data-z="${i}"><b>${esc(x.tablica)}</b><span>${esc(x.towarzystwo)}</span></button>`).join('')}
+    <p class="note">${zl ? `${czeka.length ? '' : 'Wszystkie auta z listy są już w telefonie. '}Stan z ${esc(zl.stan)}.` : 'Nie ma jeszcze listy. Plik lista-aut jest w iCloud Drive, folder Oględziny.'}</p>
+    <button class="big" id="lista">Wczytaj listę</button><input type="file" id="plikListy" accept="application/json,.json" hidden>
     <p class="note" id="pamiec"></p></main>`;
   $('#nowe').onclick = nowe;
-  $$('.job').forEach(b => b.onclick = () => otworz(l.find(a => a.id === b.dataset.id)));
+  $('#lista').onclick = () => $('#plikListy').click(); $('#plikListy').onchange = wczytajListe;
+  $$('[data-z]').forEach(b => b.onclick = () => zacznij(czeka[b.dataset.z].towarzystwo, czeka[b.dataset.z].tablica));
+  $$('[data-id]').forEach(b => b.onclick = () => otworz(l.find(a => a.id === b.dataset.id)));
   pokazPamiec();
 }
 
@@ -58,11 +72,15 @@ function nowe() {
   $$('[data-t]').forEach(b => b.onclick = () => { tow = b.dataset.t; $$('[data-t]').forEach(x => x.classList.toggle('on', x === b)); });
   $('#dalej').onclick = async () => {
     if (!tow) { const u = $('#uwaga'); u.hidden = false; u.textContent = 'Wybierz towarzystwo.'; return; }
-    const d = new Date();
-    auto = { id: d.getTime().toString(36), tablica: kodAuta(d), towarzystwo: tow, dzien: dzien(d), utworzone: d.getTime(), nastepny: 1, wyslane: 0 };
-    try { await baza.zapiszAuto(auto); } catch (e) { return blad(e); }
-    zdj = []; aparat();
+    await zacznij(tow);
   };
+}
+
+async function zacznij(towarzystwo, tablica) {
+  const d = new Date();
+  auto = { id: d.getTime().toString(36), tablica: tablica || kodAuta(d), towarzystwo, dzien: dzien(d), utworzone: d.getTime(), nastepny: 1, wyslane: 0 };
+  try { await baza.zapiszAuto(auto); } catch (e) { return blad(e); }
+  zdj = []; aparat();
 }
 
 async function otworz(a) { koniecAparatu(); auto = a; zdj = sort(await baza.zdjecia(a.id)); ekranAuta(); }
