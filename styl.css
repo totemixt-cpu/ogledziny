@@ -41,7 +41,11 @@ input{width:100%;min-height:48px;border:1px solid #8b96a5;border-radius:10px;pad
 .ramka{position:absolute;border:3px solid #fff;border-radius:10px;box-shadow:0 0 0 2000px #0006;pointer-events:none}
 .ramka.przymiar{box-shadow:0 0 0 2px #0008,inset 0 0 0 2px #0008;border-radius:4px}
 #zarys{position:absolute;left:50%;top:50%;pointer-events:none}#zarys svg{display:block;width:100%}
-#zarys path{fill:none;stroke:#fff;stroke-width:4;stroke-linejoin:round;stroke-linecap:round}#zarys .cien{stroke:#0009;stroke-width:9}
+.szkic{display:block;width:100%}.szkic path{fill:none;stroke:#fff;stroke-width:2.6;stroke-linejoin:round;stroke-linecap:round}
+.szkic .gruby{stroke-width:5.5}.szkic .cien{stroke:#0009;stroke-width:12}.szkic .opona{fill:#0004;stroke-width:4}.szkic .szklo{fill:#bfe0ff2e;stroke-width:3}.szkic .lampa{fill:#fff4;stroke-width:3}
+.nadwozia{display:grid;grid-template-columns:1fr 1fr;gap:8px}.nadwozia button{padding:10px 8px 6px}.nadwozia span{display:block;margin-top:4px;font-weight:600}
+#kam .nadwozia .on{border-color:var(--blue);box-shadow:0 0 0 2px var(--blue)}
+.nadwozia path{stroke:var(--ink);stroke-width:4}.nadwozia .gruby{stroke-width:9}.nadwozia .cien{display:none}.nadwozia .opona{fill:#c3ccd7}.nadwozia .szklo{fill:#cfe0f5}.nadwozia .lampa{fill:#ffe2a8}
 #poziomica{position:absolute;top:10px;left:0;right:0;display:flex;align-items:center;justify-content:center;gap:10px;pointer-events:none;font-weight:600;text-shadow:0 1px 4px #000}
 #poziomica[hidden],#zarys[hidden],.rurka[hidden],#wlaczPoziom[hidden],#nadwozie[hidden]{display:none}#poziomica span{min-width:96px}
 .rurka{position:relative;width:110px;height:24px;border:2px solid #fff;border-radius:14px;background:#0008;flex:none}
