@@ -70,6 +70,16 @@ export const czas = d => `${dzien(d)} ${godzina(d)}`;
 export const kodAuta = d => 'AUTO' + godzina(d).replace(/:/g, '');
 export const nazwaAuta = a => a.tablica.replace(/^AUTO(\d\d)(\d\d)\d\d$/, 'Auto $1:$2');
 
+// Plik lista-aut.json z komputera: same tablice i towarzystwa.
+export function czytajListe(tekst) {
+  let d = null;
+  try { d = JSON.parse(tekst); } catch { /* komunikat niżej */ }
+  if (d?.rodzaj !== 'lista-aut' || !Array.isArray(d.auta)) throw new Error('to nie jest plik lista-aut.json');
+  const auta = d.auta.filter(a => /^[A-Z0-9]{2,12}$/.test(a?.tablica))
+    .map(a => ({ tablica: a.tablica, towarzystwo: TOWARZYSTWA.includes(a.towarzystwo) ? a.towarzystwo : 'Inne' }));
+  return { stan: String(d.stan || '').slice(0, 16), auta };
+}
+
 // Dopisuje do JPEG datę wykonania. Zdjęcie, które ma już EXIF, zostaje bez zmian.
 export function zData(jpeg, d) {
   if (jpeg[0] !== 0xFF || jpeg[1] !== 0xD8) return jpeg;
