@@ -2,7 +2,7 @@ import { kolejnosc, BEZ_ZWIAZKU, CZESCI, INNE, uszkodzenie, pozycje, TOWARZYSTWA
 import * as baza from './baza.js';
 import { sylwetka, NADWOZIA } from './sylwetka.js';
 
-const WERSJA = 8;
+const WERSJA = 9;
 const app = document.getElementById('app');
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const $ = (s, o = document) => o.querySelector(s);
@@ -207,10 +207,15 @@ function aparat(opis) {
   const kam = $('#kam'), v = $('video'), stan = $('.stan'), r = $('.ramka');
   const nowyPodpis = o => { teraz = o; odswiez(); };
 
+  // Środek ramki przymiaru jako ułamek obrazu. Przesuwa się ją palcem, a telefon pamięta miejsce.
+  const wGranicach = p => { const m = Math.min(v.videoWidth, v.videoHeight) * 0.08 / (v.videoWidth || 1); return { x: Math.max(m, Math.min(1 - m, p.x)), y: Math.max(0.35, Math.min(0.65, p.y)) }; };
+  let przymiar = { x: 0.2, y: 0.5 }, chwyt = null;
+  try { const p = JSON.parse(localStorage.getItem('przymiar')); if (p.x >= 0 && p.x <= 1 && p.y >= 0 && p.y <= 1) przymiar = p; } catch { /* pierwsze użycie */ }
+
   // Kadr ramki jako ułamek obrazu z aparatu
   const kadr = () => {
     const w = v.videoWidth, h = v.videoHeight, m = Math.min(w, h), t = ramkaDla(teraz);
-    if (t === 'przymiar') return { x: w * 0.2 - m * 0.08, y: h * 0.1, w: m * 0.16, h: h * 0.8 };
+    if (t === 'przymiar') return { x: w * przymiar.x - m * 0.08, y: h * (przymiar.y - 0.35), w: m * 0.16, h: h * 0.7 };
     const sw = t === 'napis' ? m * 0.8 : m * 0.42, sh = t === 'napis' ? m * 0.2 : m * 0.42;
     return { x: (w - sw) / 2, y: (h - sh) / 2, w: sw, h: sh };
   };
@@ -244,7 +249,7 @@ function aparat(opis) {
     const dwa = t === 'przymiar', ok = Math.abs(p.przechyl) <= 3 && (!dwa || Math.abs(p.pochyl) <= 3), [a, c] = $$('i', n);
     const x = k => `${Math.max(-1, Math.min(1, k / 15)) * 40}px`;
     a.style.transform = `translateX(${x(p.przechyl)})`; c.style.transform = `translateY(${x(-p.pochyl)})`; c.parentNode.hidden = !dwa;
-    n.classList.toggle('ok', ok); n.classList.toggle('dwa', dwa); r.classList.toggle('ok', dwa && ok);
+    n.classList.toggle('ok', ok); n.classList.toggle('dwa', dwa); n.classList.toggle('lewo', dwa && przymiar.x > 0.5); r.classList.toggle('ok', dwa && ok);
     $('span', n).textContent = ok ? 'Równo' : `Przechył ${Math.round(Math.abs(p.przechyl))}°${dwa ? `, pochylenie ${Math.round(Math.abs(p.pochyl))}°` : ''}`;
   };
   const ustawRamke = () => {
@@ -253,6 +258,13 @@ function aparat(opis) {
     Object.assign(r.style, { width: k.w * s + 'px', height: k.h * s + 'px', left: (b.width - v.videoWidth * s) / 2 + k.x * s + 'px', top: (b.height - v.videoHeight * s) / 2 + k.y * s + 'px' });
     r.classList.toggle('przymiar', t === 'przymiar');
   };
+  r.onpointerdown = e => { if (ramkaDla(teraz) !== 'przymiar') return; chwyt = { x: e.clientX, y: e.clientY, p: przymiar }; r.setPointerCapture(e.pointerId); e.preventDefault(); };
+  r.onpointermove = e => {
+    if (!chwyt) return;
+    const b = $('.wizjer').getBoundingClientRect(), s = Math.min(b.width / v.videoWidth, b.height / v.videoHeight);
+    przymiar = wGranicach({ x: chwyt.p.x + (e.clientX - chwyt.x) / (v.videoWidth * s), y: chwyt.p.y + (e.clientY - chwyt.y) / (v.videoHeight * s) }); ustawRamke();
+  };
+  r.onpointerup = r.onpointercancel = () => { if (!chwyt) return; chwyt = null; try { localStorage.setItem('przymiar', JSON.stringify(przymiar)); } catch { /* zostaje do zamknięcia aparatu */ } };
   const probka = document.createElement('canvas');
   const zmierz = zrodlo => {
     const k = kadr(), s = Math.min(1, 640 / k.w); probka.width = Math.round(k.w * s); probka.height = Math.round(k.h * s);
@@ -330,7 +342,7 @@ function aparat(opis) {
   zegarPoziomu = setInterval(ustawPoziomice, 100);
   zegar = setInterval(() => {
     if (zajety || r.hidden || !v.videoWidth || $('.nakladka')) return;
-    if (ramkaDla(teraz) === 'przymiar') { stan.textContent = 'Przymiar pionowo w ramkę, uszkodzenie obok'; return; }
+    if (ramkaDla(teraz) === 'przymiar') { stan.textContent = 'Przymiar pionowo w ramkę. Ramkę przesuniesz palcem'; return; }
     const ok = zmierz(v) >= PROG_OSTROSCI; r.classList.toggle('ok', ok);
     stan.textContent = ok ? 'Ostre, rób zdjęcie' : ramkaDla(teraz) === 'miernik' ? 'Wyświetlacz miernika w ramkę' : 'Napis w ramkę';
   }, 400);

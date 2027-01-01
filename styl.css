@@ -39,7 +39,7 @@ input{width:100%;min-height:48px;border:1px solid #8b96a5;border-radius:10px;pad
 .wizjer{position:relative;flex:1;overflow:hidden;min-height:0}
 .wizjer video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 .ramka{position:absolute;border:3px solid #fff;border-radius:10px;box-shadow:0 0 0 2000px #0006;pointer-events:none}
-.ramka.przymiar{box-shadow:0 0 0 2px #0008,inset 0 0 0 2px #0008;border-radius:4px}
+.ramka.przymiar{pointer-events:auto;touch-action:none;cursor:grab;box-shadow:0 0 0 2px #0008,inset 0 0 0 2px #0008;border-radius:4px}
 #zarys{position:absolute;left:50%;top:50%;pointer-events:none}#zarys svg{display:block;width:100%}
 .szkic{display:block;width:100%}.szkic path{fill:none;stroke:#fff;stroke-width:2.6;stroke-linejoin:round;stroke-linecap:round}
 .szkic .gruby{stroke-width:5.5}.szkic .cien{stroke:#0009;stroke-width:12}.szkic .opona{fill:#0004;stroke-width:4}.szkic .szklo{fill:#bfe0ff2e;stroke-width:3}.szkic .lampa{fill:#fff4;stroke-width:3}
@@ -52,7 +52,7 @@ input{width:100%;min-height:48px;border:1px solid #8b96a5;border-radius:10px;pad
 .rurka::before{content:'';position:absolute;left:50%;top:0;bottom:0;width:26px;margin-left:-13px;border:solid #fffb;border-width:0 2px}
 .rurka i{position:absolute;left:50%;top:50%;width:18px;height:18px;margin:-9px;border-radius:50%;background:#ffb020}
 .rurka.pion{width:24px;height:110px}.rurka.pion::before{left:0;right:0;top:50%;bottom:auto;width:auto;height:26px;margin:-13px 0 0;border-width:2px 0}
-#poziomica.dwa{left:34%;right:8px}
+#poziomica.dwa{left:34%;right:8px}#poziomica.lewo{left:8px;right:34%}
 #poziomica.ok .rurka{border-color:#3ee08a}#poziomica.ok i{background:#3ee08a}
 #kam #wlaczPoziom,#kam #nadwozie{position:absolute;left:50%;transform:translateX(-50%);background:#000a;white-space:nowrap}#wlaczPoziom{top:10px}#nadwozie{bottom:8px}
 .ramka.ok{border-color:#3ee08a}
