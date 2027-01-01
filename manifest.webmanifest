@@ -1,1 +1,1 @@
-{"name":"Oględziny","short_name":"Oględziny","lang":"pl","start_url":"./","scope":"./","display":"standalone","orientation":"portrait","background_color":"#0a4bd0","theme_color":"#0a4bd0","icons":[{"src":"ikona.png","sizes":"512x512","type":"image/png"}]}
+{"name":"inspectCar","short_name":"inspectCar","lang":"pl","start_url":"./","scope":"./","display":"standalone","orientation":"portrait","background_color":"#0a4bd0","theme_color":"#0a4bd0","icons":[{"src":"ikona.png","sizes":"512x512","type":"image/png"}]}
