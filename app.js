@@ -2,11 +2,12 @@ import { kolejnosc, BEZ_ZWIAZKU, CZESCI, INNE, uszkodzenie, pozycje, TOWARZYSTWA
 import * as baza from './baza.js';
 import { sylwetka, NADWOZIA } from './sylwetka.js';
 
+const WERSJA = 7;
 const app = document.getElementById('app');
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const $ = (s, o = document) => o.querySelector(s);
 const $$ = (s, o = document) => [...o.querySelectorAll(s)];
-let auto = null, zdj = [], strumien = null, koniecAparatu = () => {};
+let nowaWersja = false, auto = null, zdj = [], strumien = null, koniecAparatu = () => {};
 
 const liczba = (n, a, b, c) => `${n} ${n === 1 ? a : n % 10 > 1 && n % 10 < 5 && (n % 100 < 12 || n % 100 > 14) ? b : c}`;
 const ileZdjec = n => liczba(n, 'zdjęcie', 'zdjęcia', 'zdjęć');
@@ -40,6 +41,7 @@ async function wczytajListe(e) {
 // Ekrany
 async function start() {
   koniecAparatu(); auto = null;
+  if (nowaWersja) return location.reload();
   const l = (await baza.auta()).sort((a, b) => b.utworzone - a.utworzone);
   const wiersze = await Promise.all(l.map(async a => {
     const z = await baza.zdjecia(a.id), b = braki(a, z).length;
@@ -71,6 +73,7 @@ async function pokazPamiec() {
     const e = await navigator.storage.estimate();
     t.push(`Zajęte ${Math.round(e.usage / 1e6)} MB.`);
   } catch { /* starszy telefon nie podaje stanu pamięci */ }
+  t.push(`Wersja ${WERSJA}.`);
   p.textContent = t.join(' ');
 }
 
@@ -379,5 +382,10 @@ async function paczka() {
   } catch (e) { blad(e); } finally { p.disabled = false; }
 }
 
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+// Nowa wersja wchodzi sama na liście aut. W trakcie zdjęć czeka do powrotu na listę.
+if ('serviceWorker' in navigator) {
+  const sw = navigator.serviceWorker; let byla = !!sw.controller;
+  sw.addEventListener('controllerchange', () => { if (!byla) { byla = true; return; } nowaWersja = true; if ($('#nowe')) location.reload(); });
+  sw.register('sw.js').then(r => document.addEventListener('visibilitychange', () => { if (!document.hidden) r.update().catch(() => {}); })).catch(() => {});
+}
 start().catch(blad);
