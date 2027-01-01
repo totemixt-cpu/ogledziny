@@ -2,7 +2,7 @@ import { kolejnosc, BEZ_ZWIAZKU, CZESCI, INNE, uszkodzenie, pozycje, TOWARZYSTWA
 import * as baza from './baza.js';
 import { sylwetka, NADWOZIA } from './sylwetka.js';
 
-const WERSJA = 7;
+const WERSJA = 8;
 const app = document.getElementById('app');
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const $ = (s, o = document) => o.querySelector(s);
@@ -30,6 +30,8 @@ document.addEventListener('click', e => {
   DOE.requestPermission().then(w => { zgoda = w; if (w === 'granted') sluchaj(); }, () => {});
 }, true);
 
+const opisNadwozia = (typ, n) => typ + (n?.segment ? `, segment ${n.segment}` : '');
+
 // Lista zleceń z komputera, zostaje w telefonie do wczytania następnej.
 function zlecenia() { try { return czytajListe(localStorage.getItem('lista') || ''); } catch { return null; } }
 
@@ -51,7 +53,7 @@ async function start() {
   const zl = zlecenia(), czeka = zl ? zl.auta.filter(x => !l.some(a => a.tablica === x.tablica)) : [];
   app.innerHTML = `<header><h1>Oględziny</h1><p>${liczba(l.length, 'auto', 'auta', 'aut')} w telefonie</p></header><main>
     <button class="big blue" id="nowe">Nowe auto</button><h2>Auta</h2>${wiersze.join('') || '<p class="note">Nie ma jeszcze żadnego auta.</p>'}
-    <h2>Zlecenia z platformy</h2>${czeka.map((x, i) => `<button class="job zlec" data-z="${i}"><b>${esc(x.tablica)}${x.model ? `<small>${esc(x.model)}</small>` : ''}</b><span>${esc(x.towarzystwo)}</span></button>`).join('')}
+    <h2>Zlecenia z platformy</h2>${czeka.map((x, i) => `<button class="job zlec" data-z="${i}"><b>${esc(x.tablica)}${x.model ? `<small>${esc(x.model)}${x.nadwozie?.segment ? `, segment ${x.nadwozie.segment}` : ''}</small>` : ''}</b><span>${esc(x.towarzystwo)}</span></button>`).join('')}
     <p class="note">${zl ? `${czeka.length ? '' : 'Wszystkie auta z listy są już w telefonie. '}Stan z ${esc(zl.stan)}.` : 'Nie ma jeszcze listy. Plik lista-aut jest w iCloud Drive, folder Oględziny.'}</p>
     <button class="big" id="lista">Wczytaj listę</button><input type="file" id="plikListy" accept="application/json,.json" hidden>
     <p class="note" id="pamiec"></p></main>`;
@@ -216,16 +218,23 @@ function aparat(opis) {
   let obrot = 0;
   const typ = () => auto.nadwozie?.typ || 'Hatchback';
   const ustawZarys = t => {
-    const n = $('#zarys'), g = $('#nadwozie'); g.hidden = t !== 'zarys'; g.textContent = typ() === 'brak' ? 'Bez zarysu' : `Nadwozie: ${typ()}`;
+    const n = $('#zarys'), g = $('#nadwozie'); g.hidden = t !== 'zarys'; g.textContent = typ() === 'brak' ? 'Bez szkicu' : `Nadwozie: ${opisNadwozia(typ(), auto.nadwozie)}`;
     const x = t === 'zarys' && v.videoWidth ? sylwetka(teraz, auto.nadwozie) : null; n.hidden = !x; if (!x) return;
     const klucz = teraz + JSON.stringify(auto.nadwozie); if (n.dataset.o !== klucz) { n.dataset.o = klucz; n.innerHTML = x.svg; }
     const b = $('.wizjer').getBoundingClientRect(), s = Math.min(b.width / v.videoWidth, b.height / v.videoHeight), bokiem = obrot % 180 !== 0;
     const W = s * (bokiem ? v.videoHeight : v.videoWidth), H = s * (bokiem ? v.videoWidth : v.videoHeight), w = Math.min(W * 0.9, H * 0.8 * x.proporcje);
     Object.assign(n.style, { width: w + 'px', transform: `translate(-50%, -50%) rotate(${obrot}deg)` });
   };
-  const zmienNadwozie = async () => {
-    const l = [...Object.keys(NADWOZIA), 'brak'], nowe = { ...auto, nadwozie: { typ: l[(l.indexOf(typ()) + 1) % l.length] } };
-    try { await baza.zapiszAuto(nowe); auto = nowe; ustawRamke(); } catch (e) { blad(e); }
+  const zmienNadwozie = () => {
+    const n = document.createElement('div'); n.className = 'nakladka';
+    n.innerHTML = `<div class="karta"><h2>Nadwozie</h2><div class="nadwozia">${Object.keys(NADWOZIA).map(t => `<button data-n="${t}" class="${t === typ() ? 'on' : ''}">${sylwetka('Przód lewy', { typ: t }).svg}<span>${t}</span></button>`).join('')}</div>
+      <button class="big" data-n="brak">Bez szkicu, np. motocykl</button><button class="big" id="anuluj">Anuluj</button></div>`;
+    n.onclick = async e => {
+      const t = e.target.closest('[data-n]')?.dataset.n; if (t || e.target === n || e.target.id === 'anuluj') n.remove(); if (!t || t === typ()) return;
+      const nowe = { ...auto, nadwozie: { typ: t } };
+      try { await baza.zapiszAuto(nowe); auto = nowe; ustawRamke(); } catch (x) { blad(x); }
+    };
+    kam.append(n);
   };
   const ustawPoziomice = () => {
     const t = ramkaDla(teraz), chce = t === 'przymiar' || t === 'zarys', n = $('#poziomica'), p = polozenie;
