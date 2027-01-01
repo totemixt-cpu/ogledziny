@@ -1,4 +1,5 @@
 // Funkcje bez interfejsu: kolejność zdjęć, ostrość, nazwy plików, EXIF i ZIP.
+import { nadwozie } from './sylwetka.js';
 
 export const POMIARY = ['Klapa tylna', 'Błotnik TP', 'Drzwi TP', 'Drzwi PP', 'Błotnik PP', 'Maska',
   'Błotnik PL', 'Drzwi PL', 'Drzwi TL', 'Błotnik TL', 'Dach'];
@@ -15,12 +16,12 @@ const DODATKI = {
 };
 
 // Kolejność taka, w jakiej zdjęcia są robione na oględzinach. ramka: kadr, w którym sprawdzana jest ostrość,
-// (przymiar: tylko prowadzenie, bez kontroli ostrości), wiele: dowolna liczba zdjęć, opcja: nie liczy się do braków.
+// (przymiar i zarys: tylko prowadzenie, bez kontroli ostrości), wiele: dowolna liczba zdjęć, opcja: nie liczy się do braków.
 export function kolejnosc(towarzystwo) {
   const z = (nazwa, ramka = '') => ({ nazwa, ramka });
   const p = nazwa => ({ nazwa, ramka: 'miernik', pomiar: true });
   return [
-    z('Tył prawy'), z('Przód prawy'), z('Przód lewy'), z('Tył lewy'),
+    ...['Tył prawy', 'Przód prawy', 'Przód lewy', 'Tył lewy'].map(n => z(n, 'zarys')),
     p('Klapa tylna'), p('Błotnik TP'), z('Opona z rozmiarem'), p('Drzwi TP'), p('Drzwi PP'), p('Błotnik PP'),
     p('Maska'), p('Dach'), z('VIN', 'napis'), p('Błotnik PL'), p('Drzwi PL'), p('Drzwi TL'), p('Błotnik TL'),
     z(PRZYMIAR, 'przymiar'), { nazwa: USZKODZENIA, ramka: '', wiele: true }, { nazwa: BEZ_ZWIAZKU, ramka: '', wiele: true, opcja: true },
@@ -89,14 +90,24 @@ export const czas = d => `${dzien(d)} ${godzina(d)}`;
 export const kodAuta = d => 'AUTO' + godzina(d).replace(/:/g, '');
 export const nazwaAuta = a => a.tablica.replace(/^AUTO(\d\d)(\d\d)\d\d$/, 'Auto $1:$2');
 
-// Plik lista-aut.json z komputera: same tablice i towarzystwa.
+// Plik lista-aut.json z komputera: tablice, towarzystwa, modele i wymiary aut.
 export function czytajListe(tekst) {
   let d = null;
   try { d = JSON.parse(tekst); } catch { /* komunikat niżej */ }
   if (d?.rodzaj !== 'lista-aut' || !Array.isArray(d.auta)) throw new Error('to nie jest plik lista-aut.json');
   const auta = d.auta.filter(a => /^[A-Z0-9]{2,12}$/.test(a?.tablica))
-    .map(a => ({ tablica: a.tablica, towarzystwo: TOWARZYSTWA.includes(a.towarzystwo) ? a.towarzystwo : 'Inne' }));
+    .map(a => ({ tablica: a.tablica, towarzystwo: TOWARZYSTWA.includes(a.towarzystwo) ? a.towarzystwo : 'Inne', model: String(a.model || '').slice(0, 40), nadwozie: nadwozie(a.nadwozie) }));
   return { stan: String(d.stan || '').slice(0, 16), auta };
+}
+
+// Poziomica. Kierunek „do góry” w osiach telefonu, z kątów czujnika. Stopnie, 0 to równo.
+// obrot: o ile telefon jest obrócony (0, 90, 180, -90), plasko: aparat patrzy w dół, np. na maskę lub dach.
+export function poziom(beta, gamma) {
+  const r = Math.PI / 180, b = beta * r, g = gamma * r, st = x => Math.asin(Math.max(-1, Math.min(1, x))) / r;
+  const x = -Math.cos(b) * Math.sin(g), y = Math.sin(b), z = Math.cos(b) * Math.cos(g);
+  if (z > 0.7) return { plasko: true, obrot: 0, przechyl: st(x), pochyl: st(y) };
+  const k = Math.atan2(x, y) / r, obrot = 90 * Math.round(k / 90);
+  return { plasko: false, obrot: obrot === -180 ? 180 : obrot, przechyl: k - obrot, pochyl: st(-z) };
 }
 
 // Dopisuje do JPEG datę wykonania. Zdjęcie, które ma już EXIF, zostaje bez zmian.

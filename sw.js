@@ -1,6 +1,6 @@
 // Cała aplikacja leży w pamięci telefonu, więc działa bez zasięgu. Po każdej zmianie plików podnieś WERSJA.
-const WERSJA = 'ogledziny-4';
-const PLIKI = ['./', 'index.html', 'styl.css', 'app.js', 'rdzen.js', 'baza.js', 'manifest.webmanifest', 'ikona.png'];
+const WERSJA = 'ogledziny-5';
+const PLIKI = ['./', 'index.html', 'styl.css', 'app.js', 'rdzen.js', 'baza.js', 'sylwetka.js', 'manifest.webmanifest', 'ikona.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(WERSJA).then(c => c.addAll(PLIKI.map(p => new Request(p, { cache: 'reload' }))))));
 self.addEventListener('activate', e => e.waitUntil((async () => {
   for (const k of await caches.keys()) if (k.startsWith('ogledziny-') && k !== WERSJA) await caches.delete(k);
