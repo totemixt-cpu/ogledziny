@@ -205,7 +205,7 @@ function aparat(opis) {
   // Kadr ramki jako ułamek obrazu z aparatu
   const kadr = () => {
     const w = v.videoWidth, h = v.videoHeight, m = Math.min(w, h), t = ramkaDla(teraz);
-    if (t === 'przymiar') return { x: w / 2 - m * 0.45, y: h * 0.72 - m * 0.08, w: m * 0.9, h: m * 0.16 };
+    if (t === 'przymiar') return { x: w * 0.2 - m * 0.08, y: h * 0.1, w: m * 0.16, h: h * 0.8 };
     const sw = t === 'napis' ? m * 0.8 : m * 0.42, sh = t === 'napis' ? m * 0.2 : m * 0.42;
     return { x: (w - sw) / 2, y: (h - sh) / 2, w: sw, h: sh };
   };
@@ -232,7 +232,7 @@ function aparat(opis) {
     const dwa = t === 'przymiar', ok = Math.abs(p.przechyl) <= 3 && (!dwa || Math.abs(p.pochyl) <= 3), [a, c] = $$('i', n);
     const x = k => `${Math.max(-1, Math.min(1, k / 15)) * 40}px`;
     a.style.transform = `translateX(${x(p.przechyl)})`; c.style.transform = `translateY(${x(-p.pochyl)})`; c.parentNode.hidden = !dwa;
-    n.classList.toggle('ok', ok); r.classList.toggle('ok', dwa && ok);
+    n.classList.toggle('ok', ok); n.classList.toggle('dwa', dwa); r.classList.toggle('ok', dwa && ok);
     $('span', n).textContent = ok ? 'Równo' : `Przechył ${Math.round(Math.abs(p.przechyl))}°${dwa ? `, pochylenie ${Math.round(Math.abs(p.pochyl))}°` : ''}`;
   };
   const ustawRamke = () => {
@@ -318,7 +318,7 @@ function aparat(opis) {
   zegarPoziomu = setInterval(ustawPoziomice, 100);
   zegar = setInterval(() => {
     if (zajety || r.hidden || !v.videoWidth || $('.nakladka')) return;
-    if (ramkaDla(teraz) === 'przymiar') { stan.textContent = 'Przymiar równo w ramkę, uszkodzenie nad nim'; return; }
+    if (ramkaDla(teraz) === 'przymiar') { stan.textContent = 'Przymiar pionowo w ramkę, uszkodzenie obok'; return; }
     const ok = zmierz(v) >= PROG_OSTROSCI; r.classList.toggle('ok', ok);
     stan.textContent = ok ? 'Ostre, rób zdjęcie' : ramkaDla(teraz) === 'miernik' ? 'Wyświetlacz miernika w ramkę' : 'Napis w ramkę';
   }, 400);

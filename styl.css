@@ -48,6 +48,7 @@ input{width:100%;min-height:48px;border:1px solid #8b96a5;border-radius:10px;pad
 .rurka::before{content:'';position:absolute;left:50%;top:0;bottom:0;width:26px;margin-left:-13px;border:solid #fffb;border-width:0 2px}
 .rurka i{position:absolute;left:50%;top:50%;width:18px;height:18px;margin:-9px;border-radius:50%;background:#ffb020}
 .rurka.pion{width:24px;height:110px}.rurka.pion::before{left:0;right:0;top:50%;bottom:auto;width:auto;height:26px;margin:-13px 0 0;border-width:2px 0}
+#poziomica.dwa{left:34%;right:8px}
 #poziomica.ok .rurka{border-color:#3ee08a}#poziomica.ok i{background:#3ee08a}
 #kam #wlaczPoziom,#kam #nadwozie{position:absolute;left:50%;transform:translateX(-50%);background:#000a;white-space:nowrap}#wlaczPoziom{top:10px}#nadwozie{bottom:8px}
 .ramka.ok{border-color:#3ee08a}
