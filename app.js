@@ -2,7 +2,7 @@ import { kolejnosc, BEZ_ZWIAZKU, CZESCI, INNE, uszkodzenie, pozycje, TOWARZYSTWA
 import * as baza from './baza.js';
 import { sylwetka, NADWOZIA } from './sylwetka.js';
 
-const WERSJA = 9;
+const WERSJA = 10;
 const app = document.getElementById('app');
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const $ = (s, o = document) => o.querySelector(s);
@@ -51,7 +51,7 @@ async function start() {
       <em class="${b ? '' : 'ok'}">${b ? liczba(b, 'brak', 'braki', 'braków') : 'Komplet'}</em>${a.wyslane === z.length && z.length ? '<span>Paczka zapisana</span>' : ''}</button>`;
   }));
   const zl = zlecenia(), czeka = zl ? zl.auta.filter(x => !l.some(a => a.tablica === x.tablica)) : [];
-  app.innerHTML = `<header><h1>Oględziny</h1><p>${liczba(l.length, 'auto', 'auta', 'aut')} w telefonie</p></header><main>
+  app.innerHTML = `<header><h1>inspectCar</h1><p>${liczba(l.length, 'auto', 'auta', 'aut')} w telefonie</p></header><main>
     <button class="big blue" id="nowe">Nowe auto</button><h2>Auta</h2>${wiersze.join('') || '<p class="note">Nie ma jeszcze żadnego auta.</p>'}
     <h2>Zlecenia z platformy</h2>${czeka.map((x, i) => `<button class="job zlec" data-z="${i}"><b>${esc(x.tablica)}${x.model ? `<small>${esc(x.model)}${x.nadwozie?.segment ? `, segment ${x.nadwozie.segment}` : ''}</small>` : ''}</b><span>${esc(x.towarzystwo)}</span></button>`).join('')}
     <p class="note">${zl ? `${czeka.length ? '' : 'Wszystkie auta z listy są już w telefonie. '}Stan z ${esc(zl.stan)}.` : 'Nie ma jeszcze listy. Plik lista-aut jest w iCloud Drive, folder Oględziny.'}</p>
