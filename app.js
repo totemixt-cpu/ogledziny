@@ -1,4 +1,4 @@
-import { kolejnosc, USZKODZENIA, INNE, TOWARZYSTWA, PROG_OSTROSCI, ostrosc, kodAuta, nazwaAuta, czytajListe, nazwaPliku, dzien, czas, zData, zip, podziel } from './rdzen.js';
+import { kolejnosc, BEZ_ZWIAZKU, CZESCI, INNE, uszkodzenie, pozycje, TOWARZYSTWA, PROG_OSTROSCI, ostrosc, kodAuta, nazwaAuta, czytajListe, nazwaPliku, dzien, czas, zData, zip, podziel } from './rdzen.js';
 import * as baza from './baza.js';
 
 const app = document.getElementById('app');
@@ -9,7 +9,7 @@ let auto = null, zdj = [], strumien = null, koniecAparatu = () => {};
 
 const liczba = (n, a, b, c) => `${n} ${n === 1 ? a : n % 10 > 1 && n % 10 < 5 && (n % 100 < 12 || n % 100 > 14) ? b : c}`;
 const ileZdjec = n => liczba(n, 'zdjęcie', 'zdjęcia', 'zdjęć');
-const braki = (a, l) => kolejnosc(a.towarzystwo).filter(k => !l.some(z => z.opis === k.nazwa)).map(k => k.nazwa);
+const braki = (a, l) => kolejnosc(a.towarzystwo).filter(k => !k.opcja && !l.some(z => z.opis === k.nazwa)).map(k => k.nazwa);
 const ramkaDla = opis => kolejnosc(auto.towarzystwo).find(k => k.nazwa === opis)?.ramka || '';
 const sort = l => l.sort((a, b) => a.nr - b.nr);
 
@@ -87,11 +87,13 @@ async function otworz(a) { koniecAparatu(); auto = a; zdj = sort(await baza.zdje
 
 function ekranAuta() {
   koniecAparatu();
-  const b = braki(auto, zdj), nieostre = zdj.filter(z => z.nieostre);
+  const b = braki(auto, zdj), nieostre = zdj.filter(z => z.nieostre), ileBez = zdj.filter(z => z.opis === BEZ_ZWIAZKU).length, poz = pozycje(zdj);
   app.innerHTML = `<header><button id="wroc">‹ Auta</button><h1>${esc(nazwaAuta(auto))}</h1><p>${esc(auto.towarzystwo)}, ${esc(auto.dzien)}, ${ileZdjec(zdj.length)}</p></header><main>
     <button class="big blue" id="rob">Rób zdjęcia</button>
     <h2>${b.length ? 'Brakuje: ' + b.length : 'Komplet zdjęć'}</h2>${b.map(x => `<button class="miss" data-b="${esc(x)}"><span>${esc(x)}</span><span>Zrób</span></button>`).join('')}
     ${nieostre.length ? `<p class="warn">Niewyraźne: ${nieostre.map(z => esc(z.opis)).join(', ')}</p>` : ''}
+    <h2>Jeśli są na aucie</h2><button class="job zlec" data-b="${BEZ_ZWIAZKU}"><span>${BEZ_ZWIAZKU}</span><span>${ileBez ? ileZdjec(ileBez) : 'Dodaj'}</span></button>
+    ${poz.szkoda.length + poz.bez_zwiazku.length ? `<h2>Pozycje do protokołu</h2><ol>${poz.szkoda.map(c => `<li>${esc(c)}</li>`).join('')}</ol>${poz.bez_zwiazku.length ? `<p class="note">Bez związku: ${esc(poz.bez_zwiazku.join(', '))}</p>` : ''}` : ''}
     <h2>Zapis na komputer</h2><button class="big blue" id="paczka" ${zdj.length ? '' : 'disabled'}>Przygotuj paczkę</button><div id="paczki"></div>
     <h2>Zdjęcia</h2><div class="siatka">${zdj.map(z => `<button data-nr="${z.nr}" class="${z.nieostre ? 'zle' : ''}"><img src="${z.mini}" alt=""><span>${z.nr}. ${esc(z.opis)}</span></button>`).join('')}</div>
     <button class="big danger" id="kasuj">Usuń auto z telefonu</button></main>`;
@@ -108,9 +110,10 @@ function ekranAuta() {
 async function podglad(z) {
   const p = await baza.plik(z.auto, z.nr), url = URL.createObjectURL(new Blob([p.bajty], { type: 'image/jpeg' }));
   app.innerHTML = `<header><button id="wroc">‹ ${esc(nazwaAuta(auto))}</button><h1>${z.nr}. ${esc(z.opis)}</h1></header><main>
-    <img id="foto" src="${url}" alt=""><button class="big" id="opis">Zmień podpis</button><button class="big danger" id="usun">Usuń zdjęcie</button></main>`;
+    <img id="foto" src="${url}" alt="">${uszkodzenie(z) ? `<p class="info">${z.czesci?.length ? esc(z.czesci.join(', ')) : 'Brak pozycji'}</p><button class="big blue" id="czesci">Dodaj lub zmień pozycje</button>` : ''}<button class="big" id="opis">Zmień podpis</button><button class="big danger" id="usun">Usuń zdjęcie</button></main>`;
   const wyjdz = () => { URL.revokeObjectURL(url); ekranAuta(); };
   $('#wroc').onclick = wyjdz;
+  if (uszkodzenie(z)) $('#czesci').onclick = () => wybierzCzesci(app, z, () => { URL.revokeObjectURL(url); podglad(z); });
   $('#opis').onclick = () => lista(app, async o => { await podpisz(z, o); wyjdz(); });
   $('#usun').onclick = async () => {
     if (!confirm('Usunąć to zdjęcie? Nie da się tego cofnąć.')) return;
@@ -131,6 +134,35 @@ function lista(gdzie, wybor) {
   gdzie.append(n);
 }
 
+// Części widoczne na zdjęciu uszkodzenia, po kolei, dowolnie wiele.
+function wybierzCzesci(gdzie, z, koniec) {
+  const n = document.createElement('div'), znane = Object.values(CZESCI).flat(); let w = [...(z.czesci || [])]; n.className = 'nakladka';
+  const guzik = c => `<button data-c="${esc(c)}" class="${w.includes(c) ? 'blue' : ''}">${w.includes(c) ? w.indexOf(c) + 1 + '. ' : ''}${esc(c)}</button>`;
+  const rysuj = () => {
+    const wlasne = w.filter(c => !znane.includes(c));
+    $('#grupy', n).innerHTML = (wlasne.length ? `<h3>Dopisane</h3><div class="chips">${wlasne.map(guzik).join('')}</div>` : '') +
+      Object.entries(CZESCI).map(([g, l]) => `<h3>${g}</h3><div class="chips">${l.map(guzik).join('')}</div>`).join('');
+    $('#zapisz', n).textContent = w.length ? `Zapisz (${w.length})` : 'Zapisz bez pozycji';
+  };
+  const dopisz = () => {
+    const p = $('#inna', n), c = p.value.trim().replace(/\s+/g, ' '); p.value = ''; if (!c) return;
+    const t = znane.find(x => x.toLowerCase() === c.toLowerCase()) || c[0].toUpperCase() + c.slice(1);
+    if (!w.includes(t)) w.push(t);
+    rysuj();
+  };
+  n.innerHTML = `<div class="karta czesci"><h2>Uszkodzone części</h2><div class="wiersz"><input id="inna" placeholder="Inna część" maxlength="60" autocomplete="off"><button id="dopisz">Dopisz</button></div>
+    <div id="grupy"></div><div class="stopka"><button class="big" id="anuluj">Anuluj</button><button class="big blue" id="zapisz"></button></div></div>`;
+  rysuj(); gdzie.append(n);
+  n.onclick = e => { const c = e.target.closest('[data-c]')?.dataset.c; if (!c) return; w = w.includes(c) ? w.filter(x => x !== c) : [...w, c]; rysuj(); };
+  $('#dopisz', n).onclick = dopisz; $('#inna', n).onkeydown = e => { if (e.key === 'Enter') dopisz(); };
+  $('#anuluj', n).onclick = () => n.remove();
+  $('#zapisz', n).onclick = async () => {
+    dopisz();
+    try { await baza.zmienZdjecie({ ...z, czesci: w }); z.czesci = w; auto.wyslane = 0; await baza.zapiszAuto(auto); } catch (e) { return blad(e); }
+    n.remove(); koniec();
+  };
+}
+
 // Aparat
 async function wlacz() {
   const chce = id => ({ audio: false, video: { ...(id ? { deviceId: { exact: id } } : { facingMode: { ideal: 'environment' } }), width: { ideal: 4032 }, height: { ideal: 3024 } } });
@@ -148,10 +180,11 @@ async function wlacz() {
 function aparat(opis) {
   koniecAparatu();
   const kol = kolejnosc(auto.towarzystwo), nazwy = [...kol.map(k => k.nazwa), INNE];
-  const pierwszyBrak = od => { for (let i = 0; i < kol.length; i++) { const k = kol[(od + i) % kol.length]; if (!zdj.some(z => z.opis === k.nazwa)) return k.nazwa; } return INNE; };
+  const pierwszyBrak = od => { for (let i = 0; i < kol.length; i++) { const k = kol[(od + i) % kol.length]; if (!k.opcja && !zdj.some(z => z.opis === k.nazwa)) return k.nazwa; } return INNE; };
   let teraz = opis || pierwszyBrak(0), zajety = false, zyje = true, zegar, swiatlo = false;
   app.innerHTML = `<div id="kam"><div class="gora"><button id="gotowe">Gotowe</button><span id="licznik"></span><button id="lampa" hidden>Światło</button></div>
     <div class="wizjer"><video playsinline muted autoplay></video><div class="ramka" hidden></div><div class="stan"></div></div>
+    <button id="pozycje" hidden></button>
     <div class="teraz"><button class="strz" id="wstecz" aria-label="Poprzednie">‹</button><button id="wybierz"></button><button class="strz" id="dalej" aria-label="Następne">›</button></div>
     <div class="dol"><button class="ost" id="ost" aria-label="Ostatnie zdjęcie"></button><button id="spust" aria-label="Zrób zdjęcie" disabled></button>
     <button class="zwykly" id="zwykly">Zwykły aparat</button><input type="file" id="plik" accept="image/jpeg" capture="environment" hidden></div></div>`;
@@ -161,13 +194,15 @@ function aparat(opis) {
   // Kadr ramki jako ułamek obrazu z aparatu
   const kadr = () => {
     const w = v.videoWidth, h = v.videoHeight, m = Math.min(w, h), t = ramkaDla(teraz);
+    if (t === 'przymiar') return { x: w / 2 - m * 0.45, y: h * 0.72 - m * 0.08, w: m * 0.9, h: m * 0.16 };
     const sw = t === 'napis' ? m * 0.8 : m * 0.42, sh = t === 'napis' ? m * 0.2 : m * 0.42;
     return { x: (w - sw) / 2, y: (h - sh) / 2, w: sw, h: sh };
   };
   const ustawRamke = () => {
     const t = ramkaDla(teraz); r.hidden = !t || !v.videoWidth; if (r.hidden) return;
     const b = $('.wizjer').getBoundingClientRect(), s = Math.min(b.width / v.videoWidth, b.height / v.videoHeight), k = kadr();
-    Object.assign(r.style, { width: k.w * s + 'px', height: k.h * s + 'px', left: (b.width - k.w * s) / 2 + 'px', top: (b.height - k.h * s) / 2 + 'px' });
+    Object.assign(r.style, { width: k.w * s + 'px', height: k.h * s + 'px', left: (b.width - v.videoWidth * s) / 2 + k.x * s + 'px', top: (b.height - v.videoHeight * s) / 2 + k.y * s + 'px' });
+    r.classList.toggle('przymiar', t === 'przymiar');
   };
   const probka = document.createElement('canvas');
   const zmierz = zrodlo => {
@@ -178,9 +213,11 @@ function aparat(opis) {
   };
   const odswiez = () => {
     const i = kol.findIndex(k => k.nazwa === teraz), ile = zdj.filter(z => z.opis === teraz).length;
-    $('#wybierz').innerHTML = `<small>${i < 0 ? 'poza listą' : `${i + 1} z ${kol.length}`}${ile ? `, zrobione: ${ile}` : ''}</small><b>${esc(teraz)}</b>`;
+    $('#wybierz').innerHTML = `<small>${i < 0 ? 'poza listą' : `${i + 1} z ${kol.length}${kol[i].opcja ? ', jeśli są' : ''}`}${ile ? `, zrobione: ${ile}` : ''}</small><b>${esc(teraz)}</b>`;
     $('#licznik').textContent = `${nazwaAuta(auto)}, ${zdj.length}`;
     const o = zdj[zdj.length - 1]; $('#ost').innerHTML = o ? `<img src="${o.mini}" alt="">` : '';
+    const p = $('#pozycje'); p.hidden = !uszkodzenie(o);
+    p.textContent = o?.czesci?.length ? `Ostatnie zdjęcie: ${o.czesci.join(', ')}` : 'Dodaj pozycje do ostatniego zdjęcia';
     stan.textContent = ''; r.classList.remove('ok'); ustawRamke();
   };
   const krok = d => { const i = nazwy.indexOf(teraz); nowyPodpis(nazwy[(i + d + nazwy.length) % nazwy.length]); };
@@ -214,7 +251,7 @@ function aparat(opis) {
     if (zajety) return; zajety = true; $('#spust').disabled = true;
     try {
       const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(zrodlo, 0, 0, w, h);
-      const wynik = ramkaDla(teraz) && !gotowy ? zmierz(c) : null;
+      const t = ramkaDla(teraz), wynik = t && t !== 'przymiar' && !gotowy ? zmierz(c) : null;
       const blob = gotowy || await new Promise((ok, zle) => c.toBlob(b => b ? ok(b) : zle(new Error('aparat nie oddał zdjęcia')), 'image/jpeg', 0.92));
       const m = document.createElement('canvas'), s = 360 / Math.max(w, h); m.width = Math.round(w * s); m.height = Math.round(h * s);
       m.getContext('2d').drawImage(c, 0, 0, m.width, m.height); const mini = m.toDataURL('image/jpeg', 0.7);
@@ -243,12 +280,14 @@ function aparat(opis) {
   };
   zegar = setInterval(() => {
     if (zajety || r.hidden || !v.videoWidth || $('.nakladka')) return;
+    if (ramkaDla(teraz) === 'przymiar') { stan.textContent = 'Przymiar równo w ramkę, uszkodzenie nad nim, aparat na wprost'; return; }
     const ok = zmierz(v) >= PROG_OSTROSCI; r.classList.toggle('ok', ok);
     stan.textContent = ok ? 'Ostre, rób zdjęcie' : ramkaDla(teraz) === 'miernik' ? 'Wyświetlacz miernika w ramkę' : 'Napis w ramkę';
   }, 400);
 
   $('#gotowe').onclick = ekranAuta; $('#wstecz').onclick = () => krok(-1); $('#dalej').onclick = () => krok(1);
   $('#wybierz').onclick = () => lista(kam, nowyPodpis);
+  $('#pozycje').onclick = () => wybierzCzesci(kam, zdj[zdj.length - 1], odswiez);
   $('#ost').onclick = () => { const z = zdj[zdj.length - 1]; if (z) lista(kam, async o => { await podpisz(z, o); odswiez(); }); };
   $('#spust').onclick = () => zrob(v, v.videoWidth, v.videoHeight);
   $('#lampa').onclick = async () => { swiatlo = !swiatlo; try { await strumien.getVideoTracks()[0].applyConstraints({ advanced: [{ torch: swiatlo }] }); } catch { swiatlo = false; } };
@@ -266,8 +305,8 @@ async function paczka() {
   try {
     const czesci = podziel(zdj.map(z => ({ ...z, blob: { size: z.rozmiar } }))), znak = Date.now().toString(36), zapisane = new Set();
     const opis = {
-      wersja: 1, tablica: a.tablica, towarzystwo: a.towarzystwo, data: a.dzien, braki: braki(a, zdj),
-      zdjecia: zdj.map(z => ({ plik: nazwaPliku(z.nr, z.opis), opis: z.opis, czas: z.czas, rozmiar: z.rozmiar, nieostre: z.nieostre })),
+      wersja: 1, tablica: a.tablica, towarzystwo: a.towarzystwo, data: a.dzien, braki: braki(a, zdj), pozycje: pozycje(zdj),
+      zdjecia: zdj.map(z => ({ plik: nazwaPliku(z.nr, z.opis), opis: z.opis, czas: z.czas, rozmiar: z.rozmiar, nieostre: z.nieostre, czesci: z.czesci || [] })),
     };
     const ile = zdj.length, nazwa = i => `ogledziny_${a.tablica}_${a.dzien}_${znak}_${i + 1}z${czesci.length}.zip`;
     cel.innerHTML = `<p class="info">Zapisz ${czesci.length === 1 ? 'paczkę' : `wszystkie paczki (${czesci.length})`}: „Zachowaj w Plikach”, potem iCloud Drive, folder Oględziny.</p>` +

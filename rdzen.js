@@ -3,6 +3,8 @@
 export const POMIARY = ['Klapa tylna', 'Błotnik TP', 'Drzwi TP', 'Drzwi PP', 'Błotnik PP', 'Maska',
   'Błotnik PL', 'Drzwi PL', 'Drzwi TL', 'Błotnik TL', 'Dach'];
 export const USZKODZENIA = 'Uszkodzenia';
+export const BEZ_ZWIAZKU = 'Uszkodzenia bez związku';
+export const PRZYMIAR = 'Uszkodzenie z przymiarem';
 export const INNE = 'Pozostałe';
 export const TOWARZYSTWA = ['TUW', 'TUZ', 'UNIQA', 'Allianz', 'PZU', 'Inne'];
 
@@ -12,7 +14,8 @@ const DODATKI = {
   Allianz: ['Podpis klienta na mapce'],
 };
 
-// Kolejność taka, w jakiej zdjęcia są robione na oględzinach. ramka: kadr, w którym sprawdzana jest ostrość.
+// Kolejność taka, w jakiej zdjęcia są robione na oględzinach. ramka: kadr, w którym sprawdzana jest ostrość,
+// (przymiar: tylko prowadzenie, bez kontroli ostrości), wiele: dowolna liczba zdjęć, opcja: nie liczy się do braków.
 export function kolejnosc(towarzystwo) {
   const z = (nazwa, ramka = '') => ({ nazwa, ramka });
   const p = nazwa => ({ nazwa, ramka: 'miernik', pomiar: true });
@@ -20,10 +23,26 @@ export function kolejnosc(towarzystwo) {
     z('Tył prawy'), z('Przód prawy'), z('Przód lewy'), z('Tył lewy'),
     p('Klapa tylna'), p('Błotnik TP'), z('Opona z rozmiarem'), p('Drzwi TP'), p('Drzwi PP'), p('Błotnik PP'),
     p('Maska'), p('Dach'), z('VIN', 'napis'), p('Błotnik PL'), p('Drzwi PL'), p('Drzwi TL'), p('Błotnik TL'),
-    { nazwa: USZKODZENIA, ramka: '', wiele: true },
+    z(PRZYMIAR, 'przymiar'), { nazwa: USZKODZENIA, ramka: '', wiele: true }, { nazwa: BEZ_ZWIAZKU, ramka: '', wiele: true, opcja: true },
     z('Dowód, strona 1'), z('Dowód, strona 2'), z('Wnętrze'), z('Licznik', 'napis'),
     ...(DODATKI[towarzystwo] || []).map(n => z(n)),
   ];
+}
+
+// Nazwy części takie jak w drukach.
+const bok = (y, e) => [`Błotnik przedni ${y}`, `Nadkole przednie ${e}`, `Poszerzenie nadkola przedniego ${e}go`, `Obręcz koła przedniego ${e}go`,
+  `Lusterko ${e}`, `Drzwi przednie ${e}`, `Drzwi tylne ${e}`, `Próg ${y}`, `Błotnik tylny ${y}`, `Poszerzenie nadkola tylnego ${e}go`, `Obręcz koła tylnego ${e}go`];
+export const CZESCI = {
+  Przód: ['Zderzak przedni', 'Krata wlotu powietrza', 'Pokrywa komory silnika', 'Reflektor przedni prawy', 'Reflektor przedni lewy', 'Pas przedni', 'Szyba przednia'],
+  'Prawy bok': bok('prawy', 'prawe'), 'Lewy bok': bok('lewy', 'lewe'),
+  Tył: ['Zderzak tylny', 'Klapa tylna', 'Lampa tylna prawa', 'Lampa tylna lewa', 'Pas tylny', 'Szyba tylna'],
+  Góra: ['Dach'],
+};
+export const uszkodzenie = z => !!z && [PRZYMIAR, USZKODZENIA, BEZ_ZWIAZKU].includes(z.opis);
+// Pozycje do protokołu w kolejności zdjęć, każda część raz.
+export function pozycje(zdjecia) {
+  const l = bez => [...new Set(zdjecia.filter(z => uszkodzenie(z) && (z.opis === BEZ_ZWIAZKU) === bez).flatMap(z => z.czesci || []))];
+  return { szkoda: l(false), bez_zwiazku: l(true) };
 }
 
 export const PROG_OSTROSCI = 0.36;

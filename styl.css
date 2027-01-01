@@ -16,7 +16,7 @@ main h2{font-size:20px;line-height:1.2;margin:22px 0 8px}main h2:first-child{mar
 .job{display:block;width:100%;text-align:left;padding:14px;margin-bottom:10px}
 .job img{float:right;width:112px;aspect-ratio:4/3;object-fit:cover;border-radius:8px;margin-left:12px}.job::after{content:'';display:block;clear:both}
 .job b{font-size:19px;display:block}.job span{display:block;color:var(--mut);font-size:15px}
-.zlec{display:flex;justify-content:space-between;align-items:center;gap:12px}.zlec::after{display:none}
+.zlec{display:flex;justify-content:space-between;align-items:center;gap:12px}.zlec::after{display:none}.zlec span:first-child{color:var(--ink);font-weight:600;font-size:16px}
 .job em{font-style:normal;font-weight:600;color:var(--red)}.job em.ok{color:var(--blue)}
 label{display:block;font-weight:600;margin:14px 0 6px}
 input{width:100%;min-height:48px;border:1px solid #8b96a5;border-radius:10px;padding:8px 12px;background:#fff;font-size:18px}
@@ -39,6 +39,7 @@ input{width:100%;min-height:48px;border:1px solid #8b96a5;border-radius:10px;pad
 .wizjer{position:relative;flex:1;overflow:hidden;min-height:0}
 .wizjer video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 .ramka{position:absolute;border:3px solid #fff;border-radius:10px;box-shadow:0 0 0 2000px #0006;pointer-events:none}
+.ramka.przymiar{box-shadow:0 0 0 2px #0008,inset 0 0 0 2px #0008;border-radius:4px}
 .ramka.ok{border-color:#3ee08a}
 .stan{position:absolute;left:0;right:0;bottom:8px;text-align:center;font-weight:600;text-shadow:0 1px 4px #000;padding:0 12px;pointer-events:none}
 .teraz{display:flex;align-items:center;gap:8px;padding:8px 10px}
@@ -53,4 +54,9 @@ input{width:100%;min-height:48px;border:1px solid #8b96a5;border-radius:10px;pad
 .karta{background:#fff;width:100%;max-width:520px;margin:0 auto;max-height:88%;overflow-y:auto;border-radius:16px 16px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px))}
 .karta h2{margin:0 0 10px;font-size:20px}.karta img{display:block;max-width:100%;max-height:38vh;margin:0 auto 12px;border-radius:8px}
 #kam .karta button{background:#fff;border-color:var(--line);color:var(--ink)}#kam .karta .blue{background:var(--blue);border-color:var(--blue);color:#fff}
+#pozycje{margin:0 10px;min-height:44px;font-weight:600;flex:none}#pozycje[hidden]{display:none}
+.czesci{height:88%;display:flex;flex-direction:column;padding-bottom:0}.czesci #grupy{flex:1;overflow-y:auto}.czesci h3{font-size:15px;margin:12px 0 6px;color:var(--mut)}
+#kam .czesci .chips button{font-size:15px}.wiersz,.stopka{display:flex;gap:8px;flex:none}.stopka{padding:0 0 calc(12px + env(safe-area-inset-bottom,0px))}.stopka .big{margin-top:10px}
+#dopisz{flex:none}
+ol{margin:0;padding-left:26px}
 .lista button{display:flex;justify-content:space-between;width:100%;margin-bottom:6px;text-align:left}.lista .jest{color:var(--blue);font-weight:600}
