@@ -1,4 +1,4 @@
-import { kolejnosc, USZKODZENIA, INNE, TOWARZYSTWA, PROG_OSTROSCI, ostrosc, tablica, nazwaPliku, dzien, czas, zData, zip, podziel } from './rdzen.js';
+import { kolejnosc, USZKODZENIA, INNE, TOWARZYSTWA, PROG_OSTROSCI, ostrosc, kodAuta, nazwaAuta, nazwaPliku, dzien, czas, zData, zip, podziel } from './rdzen.js';
 import * as baza from './baza.js';
 
 const app = document.getElementById('app');
@@ -24,7 +24,7 @@ async function start() {
   const l = (await baza.auta()).sort((a, b) => b.utworzone - a.utworzone);
   const wiersze = await Promise.all(l.map(async a => {
     const z = await baza.zdjecia(a.id), b = braki(a, z).length;
-    return `<button class="job" data-id="${a.id}"><b>${esc(a.tablica)}</b><span>${esc(a.towarzystwo)}, ${esc(a.dzien)}, ${ileZdjec(z.length)}</span>
+    return `<button class="job" data-id="${a.id}">${z.length ? `<img src="${sort(z)[0].mini}" alt="">` : ''}<b>${esc(nazwaAuta(a))}</b><span>${esc(a.towarzystwo)}, ${esc(a.dzien)}, ${ileZdjec(z.length)}</span>
       <em class="${b ? '' : 'ok'}">${b ? liczba(b, 'brak', 'braki', 'braków') : 'Komplet'}</em>${a.wyslane === z.length && z.length ? '<span>Paczka zapisana</span>' : ''}</button>`;
   }));
   app.innerHTML = `<header><h1>Oględziny</h1><p>${liczba(l.length, 'auto', 'auta', 'aut')} w telefonie</p></header><main>
@@ -52,18 +52,14 @@ async function pokazPamiec() {
 function nowe() {
   let tow = '';
   app.innerHTML = `<header><button id="wroc">‹ Auta</button><h1>Nowe auto</h1></header><main>
-    <label for="tab">Tablica rejestracyjna</label><input id="tab" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="14">
     <label>Towarzystwo</label><div class="chips">${TOWARZYSTWA.map(t => `<button data-t="${t}">${t}</button>`).join('')}</div>
     <p class="warn" id="uwaga" hidden></p><button class="big blue" id="dalej">Rób zdjęcia</button></main>`;
   $('#wroc').onclick = start;
   $$('[data-t]').forEach(b => b.onclick = () => { tow = b.dataset.t; $$('[data-t]').forEach(x => x.classList.toggle('on', x === b)); });
   $('#dalej').onclick = async () => {
-    const t = tablica($('#tab').value), u = $('#uwaga');
-    const zle = t.length < 2 || t.length > 12 ? 'Wpisz tablicę.' : !tow ? 'Wybierz towarzystwo.' : '';
-    if (zle) { u.hidden = false; u.textContent = zle; return; }
-    const d = new Date(), jest = (await baza.auta()).find(a => a.tablica === t && a.dzien === dzien(d));
-    if (jest) { u.hidden = false; u.textContent = 'To auto jest już dziś na liście. Otwórz je z listy aut.'; return; }
-    auto = { id: d.getTime().toString(36), tablica: t, towarzystwo: tow, dzien: dzien(d), utworzone: d.getTime(), nastepny: 1, wyslane: 0 };
+    if (!tow) { const u = $('#uwaga'); u.hidden = false; u.textContent = 'Wybierz towarzystwo.'; return; }
+    const d = new Date();
+    auto = { id: d.getTime().toString(36), tablica: kodAuta(d), towarzystwo: tow, dzien: dzien(d), utworzone: d.getTime(), nastepny: 1, wyslane: 0 };
     try { await baza.zapiszAuto(auto); } catch (e) { return blad(e); }
     zdj = []; aparat();
   };
@@ -74,7 +70,7 @@ async function otworz(a) { koniecAparatu(); auto = a; zdj = sort(await baza.zdje
 function ekranAuta() {
   koniecAparatu();
   const b = braki(auto, zdj), nieostre = zdj.filter(z => z.nieostre);
-  app.innerHTML = `<header><button id="wroc">‹ Auta</button><h1>${esc(auto.tablica)}</h1><p>${esc(auto.towarzystwo)}, ${esc(auto.dzien)}, ${ileZdjec(zdj.length)}</p></header><main>
+  app.innerHTML = `<header><button id="wroc">‹ Auta</button><h1>${esc(nazwaAuta(auto))}</h1><p>${esc(auto.towarzystwo)}, ${esc(auto.dzien)}, ${ileZdjec(zdj.length)}</p></header><main>
     <button class="big blue" id="rob">Rób zdjęcia</button>
     <h2>${b.length ? 'Brakuje: ' + b.length : 'Komplet zdjęć'}</h2>${b.map(x => `<button class="miss" data-b="${esc(x)}"><span>${esc(x)}</span><span>Zrób</span></button>`).join('')}
     ${nieostre.length ? `<p class="warn">Niewyraźne: ${nieostre.map(z => esc(z.opis)).join(', ')}</p>` : ''}
@@ -86,14 +82,14 @@ function ekranAuta() {
   $$('[data-nr]').forEach(x => x.onclick = () => podglad(zdj.find(z => z.nr === +x.dataset.nr)));
   $('#kasuj').onclick = async () => {
     const t = auto.wyslane === zdj.length ? '' : 'Te zdjęcia NIE są zapisane w paczce. ';
-    if (!confirm(`${t}Usunąć ${auto.tablica} i ${ileZdjec(zdj.length)} z telefonu? Nie da się tego cofnąć.`)) return;
+    if (!confirm(`${t}Usunąć ${nazwaAuta(auto)} i ${ileZdjec(zdj.length)} z telefonu? Nie da się tego cofnąć.`)) return;
     try { await baza.usunAuto(auto.id); start(); } catch (e) { blad(e); }
   };
 }
 
 async function podglad(z) {
   const p = await baza.plik(z.auto, z.nr), url = URL.createObjectURL(new Blob([p.bajty], { type: 'image/jpeg' }));
-  app.innerHTML = `<header><button id="wroc">‹ ${esc(auto.tablica)}</button><h1>${z.nr}. ${esc(z.opis)}</h1></header><main>
+  app.innerHTML = `<header><button id="wroc">‹ ${esc(nazwaAuta(auto))}</button><h1>${z.nr}. ${esc(z.opis)}</h1></header><main>
     <img id="foto" src="${url}" alt=""><button class="big" id="opis">Zmień podpis</button><button class="big danger" id="usun">Usuń zdjęcie</button></main>`;
   const wyjdz = () => { URL.revokeObjectURL(url); ekranAuta(); };
   $('#wroc').onclick = wyjdz;
@@ -165,7 +161,7 @@ function aparat(opis) {
   const odswiez = () => {
     const i = kol.findIndex(k => k.nazwa === teraz), ile = zdj.filter(z => z.opis === teraz).length;
     $('#wybierz').innerHTML = `<small>${i < 0 ? 'poza listą' : `${i + 1} z ${kol.length}`}${ile ? `, zrobione: ${ile}` : ''}</small><b>${esc(teraz)}</b>`;
-    $('#licznik').textContent = `${auto.tablica}, ${zdj.length}`;
+    $('#licznik').textContent = `${nazwaAuta(auto)}, ${zdj.length}`;
     const o = zdj[zdj.length - 1]; $('#ost').innerHTML = o ? `<img src="${o.mini}" alt="">` : '';
     stan.textContent = ''; r.classList.remove('ok'); ustawRamke();
   };
