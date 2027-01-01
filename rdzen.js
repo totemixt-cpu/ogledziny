@@ -53,7 +53,6 @@ export function ostrosc({ data, width, height }) {
   return zakres < 12 ? 0 : g[Math.floor(g.length * 0.98)] / zakres;
 }
 
-export const tablica = t => String(t).toUpperCase().replace(/[^A-Z0-9]/g, '');
 
 const PL = { ą: 'a', ć: 'c', ę: 'e', ł: 'l', ń: 'n', ó: 'o', ś: 's', ź: 'z', ż: 'z' };
 export function nazwaPliku(nr, opis) {
@@ -66,6 +65,10 @@ const dwa = n => String(n).padStart(2, '0');
 export const dzien = d => `${d.getFullYear()}-${dwa(d.getMonth() + 1)}-${dwa(d.getDate())}`;
 const godzina = d => `${dwa(d.getHours())}:${dwa(d.getMinutes())}:${dwa(d.getSeconds())}`;
 export const czas = d => `${dzien(d)} ${godzina(d)}`;
+
+// Tablicy nie wpisuje się w telefonie. Do odczytania jej ze zdjęć na komputerze auto ma kod z godziny.
+export const kodAuta = d => 'AUTO' + godzina(d).replace(/:/g, '');
+export const nazwaAuta = a => a.tablica.replace(/^AUTO(\d\d)(\d\d)\d\d$/, 'Auto $1:$2');
 
 // Dopisuje do JPEG datę wykonania. Zdjęcie, które ma już EXIF, zostaje bez zmian.
 export function zData(jpeg, d) {
